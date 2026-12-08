@@ -126,9 +126,11 @@ The `async_task` decorator (in `src/_overrides/celery/async_task.py`) uses `asyn
 
 ### Redis Cache in Worker Tasks
 
-The API creates its cache client in the lifespan defined in `src/core/setup.py`. A worker does not run that lifespan. Its `on_worker_ready` hook performs a synchronous Redis `PING` using `REDIS_CACHE_URL`, with bounded connection/read timeouts, and closes the temporary client immediately. Connectivity failures are logged without preventing worker startup. This check does not create an asynchronous pool or initialize the cache client used by tasks.
+The API creates its cache client in the lifespan defined in `src/core/setup.py`. A worker does not run that lifespan. Its `on_worker_ready` hook opens a temporary `task_cache_context` and awaits a Redis `PING` using the standard cache client. Connection and read timeouts come from the shared client configuration. The context closes its pool before startup continues. Connectivity failures are logged without preventing worker startup.
 
 Every `@async_task` invocation opens a `task_cache_context`. Use `get_cache_client()` from `src.core.utils.cache` when accessing the cache in shared API/worker code. Inside a task, the client is created lazily from `REDIS_CACHE_URL`, shared with child coroutines, and closed in `finally`, including failures and retries. Outside a task, the helper returns the API lifespan client. Tasks that never access the cache create no Redis connections.
+
+Await Redis operations directly, including locks, rate counters, and Lua scripts. Worker startup and Celery signal handlers run outside the task context, so they open a temporary `task_cache_context` for their own event loop. The broker, Pub/Sub, and HTTP rate-limit service use their own Redis settings.
 
 ```python
 from src.core.utils.cache import get_cache_client
@@ -139,7 +141,7 @@ async def invalidate_item(item_id: int) -> None:
         await client.delete(f"example:items:{item_id}")
 ```
 
-The cache decorator and SCAN-based invalidation helper also resolve the client through this context. Do not assign a worker client to the process-global `cache.client` or initialize an asynchronous cache pool at worker boot: different task invocations use different event loops, and concurrent worker threads must not share those connections. API lifespan initialization remains responsible for the API's pool.
+The cache decorator and SCAN-based invalidation helper also resolve the client through this context. Keep the startup client and task clients scoped to their own event loops. The process-global `cache.client` belongs to the API lifespan, and concurrent worker threads use separate connections. API lifespan initialization remains responsible for the API's pool.
 
 Cache connection and read/write timeouts are bounded in worker tasks. The cache decorator and pattern invalidation retain their fail-open behavior when Redis is unavailable; direct Redis operations should apply the error policy required by their caller. This resource management concerns application caching, separate from the Celery broker connection.
 

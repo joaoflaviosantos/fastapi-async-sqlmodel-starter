@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 
 # Third-Party Dependencies
-import redis
+from asgiref.sync import AsyncToSync
 from sqlalchemy.pool import NullPool
 from celery.signals import (
     celeryd_init,
@@ -15,6 +15,7 @@ from celery.signals import (
 from celery import Celery
 
 # Local Dependencies
+from src.core.utils.cache import get_cache_client, task_cache_context
 from src.core.utils.log import log_system_info
 from src.core.logger import logger_worker
 from src.core.config import settings
@@ -138,18 +139,21 @@ def setup_direct_queue(
     logger_worker.info(f"Worker setup complete: {sender}")
 
 
+async def _check_redis_cache() -> None:
+    """Check Redis in a temporary cache context owned by this startup loop."""
+    async with task_cache_context():
+        client = get_cache_client()
+        if client is None or not await client.ping():
+            raise RuntimeError("Redis cache ping failed")
+
+
 @worker_ready.connect
 def on_worker_ready(sender: Any = None, **kwargs: Any) -> None:
     # NOTE: On Windows, Celery's 'celery@hostname ready.' banner text may not appear
     # in the terminal output due to stdout interleaving from the subprocess shell.
     # This signal is the reliable indicator that the worker is ready to accept tasks.
-    # Check connectivity without creating an async pool in the startup loop.
-    # async_task creates and closes its own cache client in each invocation.
     try:
-        with redis.from_url(
-            str(settings.REDIS_CACHE_URL), socket_connect_timeout=5, socket_timeout=5
-        ) as client:
-            client.ping()
+        AsyncToSync(_check_redis_cache)()
         logger_worker.info("Redis cache reachability confirmed at worker boot")
     except Exception:
         logger_worker.exception("Redis cache health-check failed at worker boot")
