@@ -67,7 +67,7 @@ From `backend/`:
 poetry run mypy src
 ```
 
-`backend/mypy.ini` sets `disallow_untyped_defs` and `check_untyped_defs` for `src/` (`apps/`, `core/`, `_overrides/`), with the SQLAlchemy mypy plugin. Tests and Alembic revisions are excluded. This is not `mypy --strict`. SQLModel/SQLAlchemy stub mismatches (`Field()`, `exec()`, `Row["col"]`, `ConfigDict`) stay listed in `disable_error_code` with a comment — `var-annotated` is left on. `_overrides/pydantic/optional.py` is ignored as a whole (`create_model`).
+`backend/mypy.ini` sets `disallow_untyped_defs` and `check_untyped_defs` for `src/` (`apps/`, `core/`, `_overrides/`). Tests and Alembic revisions are excluded. This is not `mypy --strict`. SQLModel/SQLAlchemy stub mismatches (`Field()`, `exec()`, `Row["col"]`, `ConfigDict`) stay listed in `disable_error_code` with a comment — `var-annotated` is left on. `_overrides/pydantic/optional.py` is ignored as a whole (`create_model`).
 
 ## Continuous Integration
 

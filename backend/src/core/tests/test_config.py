@@ -417,7 +417,7 @@ def test_postgres_uris_assembled_when_empty() -> None:
     assert async_uri.startswith("postgresql+asyncpg://")
     assert "app:secret@db.local:5432" in async_uri
     assert async_uri.rstrip("/").endswith("appdb")
-    assert celery_uri.startswith("db+postgresql://")
+    assert celery_uri.startswith("db+postgresql+psycopg2://")
     assert "app:secret@db.local:5432" in celery_uri
     assert celery_uri.rstrip("/").endswith("appdb")
 

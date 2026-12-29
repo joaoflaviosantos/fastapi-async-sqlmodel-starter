@@ -1,21 +1,17 @@
 # Built-in Dependencies
 from abc import ABC, abstractmethod
-from typing import Optional
+from typing import Optional, cast
 
 # Third-Party Dependencies
+from pydantic import NameEmail
 from fastapi_mail import (
+    ConnectionConfig,
+    FastMail,
     MessageSchema,
     MessageType,
 )
 
 # Local Dependencies
-# Wait for the PR to be merged: https://github.com/sabuhish/fastapi-mail/pull/204
-from src._overrides.fastapi_mail._fastmail import (
-    FastMail,
-)
-from src._overrides.fastapi_mail._config import (
-    ConnectionConfig,
-)
 from src.core.common.enums import EmailSenderType
 from src.core.logger import logger_worker
 from src.core.config import settings
@@ -44,7 +40,7 @@ def _get_mail_config() -> Optional[ConnectionConfig]:
         MAIL_USERNAME=settings.SMTP_USER,
         MAIL_PASSWORD=settings.SMTP_PASSWORD,
         MAIL_FROM=settings.EMAILS_FROM_EMAIL,
-        MAIL_FROM_NAME=settings.EMAILS_FROM_NAME or "",
+        MAIL_FROM_NAME=settings.EMAILS_FROM_NAME or None,
         LOCAL_HOSTNAME=settings.SMTP_HOST,
     )
 
@@ -107,13 +103,23 @@ class FastApiMailSender(EmailSender):
         reply_to_name: str | None = None,
         reply_to_email_addr: str | None = None,
     ) -> None:
+        reply_to: list[NameEmail] = []
+        if reply_to_email_addr:
+            formatted_reply_to = (
+                f"{reply_to_name} <{reply_to_email_addr}>" if reply_to_name else reply_to_email_addr
+            )
+            # MessageSchema validates RFC 5322 addresses into NameEmail at runtime.
+            reply_to = cast(list[NameEmail], [formatted_reply_to])
+
         message = MessageSchema(
             subject=subject,
-            recipients=[to_email_addr],
+            recipients=cast(list[NameEmail], [to_email_addr]),
             body=html_content,
             subtype=MessageType.html,
             headers=email_headers or {},
-            reply_to=f"{reply_to_name} <{reply_to_email_addr}>" if reply_to_email_addr else [],
+            reply_to=reply_to,
+            from_name=from_name,
+            from_email=from_email_addr,
         )
 
         await self.fm.send_message(message)

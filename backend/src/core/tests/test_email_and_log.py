@@ -6,7 +6,8 @@ import pytest
 
 # Local Dependencies
 from src.core.common.enums import EmailSenderType
-from src.core.utils.email import LoggingEmailSender, get_email_sender
+from src.core.config import settings
+from src.core.utils.email import FastApiMailSender, LoggingEmailSender, get_email_sender
 from src.core.utils.log import log_system_info
 
 pytestmark = pytest.mark.unit
@@ -37,6 +38,51 @@ async def test_logging_email_sender_logs_without_smtp() -> None:
 def test_get_email_sender_defaults_to_logging() -> None:
     sender = get_email_sender()
     assert isinstance(sender, LoggingEmailSender)
+
+
+async def test_smtp_sender_formats_name_email_without_network(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.example.com")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USER", "smtp-user")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "smtp-pass")
+    monkeypatch.setattr(settings, "EMAILS_FROM_EMAIL", "from@example.com")
+    monkeypatch.setattr(settings, "EMAILS_FROM_NAME", "Example Name")
+
+    sender = FastApiMailSender()
+    captured: list = []
+
+    async def _capture(message: object) -> None:
+        captured.append(message)
+
+    monkeypatch.setattr(sender.fm, "send_message", _capture)
+
+    await sender.send_to_user(
+        to_email_addr="user@example.com",
+        subject="Hello",
+        html_content="<p>Hi</p>",
+        from_name="Other Name",
+        from_email_addr="other@example.com",
+        reply_to_name="Reply Person",
+        reply_to_email_addr="reply@example.com",
+        email_headers={"X-Test": "1"},
+    )
+    prepared = await sender.fm.get_message(captured[0])
+    assert prepared["From"] == "Other Name <other@example.com>"
+    assert prepared["Reply-To"] == "Reply Person <reply@example.com>"
+    assert "user@example.com" in prepared["To"]
+    assert prepared["Subject"] == "Hello"
+    assert prepared["X-Test"] == "1"
+
+    await sender.send_to_user(
+        to_email_addr="user@example.com",
+        subject="Defaults",
+        html_content="<p>Hi</p>",
+    )
+    prepared_defaults = await sender.fm.get_message(captured[1])
+    assert prepared_defaults["From"] == "Example Name <from@example.com>"
+    assert prepared_defaults["Reply-To"] is None
 
 
 def test_get_email_sender_smtp_requires_config(settings) -> None:

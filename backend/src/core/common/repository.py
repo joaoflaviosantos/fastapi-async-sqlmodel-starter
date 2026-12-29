@@ -189,8 +189,9 @@ class RepositoryBase(
             The SQLAlchemy select statement with sorting applied.
         """
         if sort_by:
-            # Get the column names from the current SQL statement
-            column_names = [col.name for col in stmt.columns]
+            # Select has no .columns in SQLAlchemy 2.1. selected_columns is the
+            # public result-column collection on Select and on SQLModel's SelectOfScalar.
+            column_names = [col.name for col in stmt.selected_columns]
 
             # Create a mapping of column names to their respective tables/models
             column_to_model = {}

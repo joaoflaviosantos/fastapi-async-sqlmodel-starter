@@ -30,7 +30,7 @@ class PostMediaBase(Base):
         max_length=255,
         nullable=True,
         default=None,
-        regex=r"^(https?|ftp)://[^\s/$.?#].[^\s]*$",
+        pattern=r"^(https?|ftp)://[^\s/$.?#].[^\s]*$",
         description="URL of the media associated with the post",
         schema_extra={"examples": ["https://www.imageurl.com/example_post.jpg"]},
     )

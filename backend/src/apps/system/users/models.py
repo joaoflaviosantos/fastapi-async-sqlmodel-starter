@@ -27,7 +27,7 @@ class UserPersonalInfoBase(Base):
         unique=True,
         index=True,
         nullable=False,
-        regex=r"^[a-z0-9]+$",
+        pattern=r"^[a-z0-9]+$",
         description="User's username",
         schema_extra={"examples": ["userson"]},
     )
@@ -36,7 +36,7 @@ class UserPersonalInfoBase(Base):
         unique=True,
         index=True,
         nullable=False,
-        regex=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$",
+        pattern=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$",
         description="User's email address",
         schema_extra={"examples": ["user.userson@example.com"]},
     )  # Todo: Use EmailStr when it's supported by SQLModel (https://github.com/tiangolo/sqlmodel/pull/762)

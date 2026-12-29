@@ -36,7 +36,7 @@ Celery is a distributed task queue system for Python, used in this project for h
 The Celery application is configured in `src/worker.py`:
 
 - **Broker:** `settings.REDIS_BROKER_URL` (Redis)
-- **Result Backend:** `settings.POSTGRES_CELERY_URI` (PostgreSQL, scheme `db+postgresql://`)
+- **Result Backend:** `settings.POSTGRES_CELERY_URI` (PostgreSQL, scheme `db+postgresql+psycopg2://`)
 - **Timezone:** UTC
 - **Default Queue:** `default`
 - **Concurrency:** 4 workers
