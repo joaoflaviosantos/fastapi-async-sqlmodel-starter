@@ -14,6 +14,7 @@ import pytest
 # Local Dependencies
 from src._overrides.celery.async_task import async_task
 from src.core.utils import cache
+from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
 
 pytestmark = pytest.mark.unit
 
@@ -49,6 +50,7 @@ async def test_task_cache_is_lazy_and_keeps_api_client(monkeypatch, settings):
         decode_responses=True,
         socket_connect_timeout=5,
         socket_timeout=5,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     worker_client.aclose.assert_awaited_once()
     assert cache.get_cache_client() is api_client

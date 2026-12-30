@@ -9,6 +9,7 @@ import pytest
 # Local Dependencies
 from src import worker
 from src.core.utils import cache
+from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
 
 pytestmark = pytest.mark.unit
 
@@ -37,6 +38,7 @@ def test_worker_ready_checks_redis_and_preserves_task_cache_lifecycle(
         decode_responses=True,
         socket_connect_timeout=5,
         socket_timeout=5,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     if failure_at != "create":
         client.ping.assert_awaited_once_with()

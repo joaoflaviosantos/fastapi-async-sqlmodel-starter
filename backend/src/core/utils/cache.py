@@ -19,6 +19,7 @@ from src.core.exceptions.cache_exceptions import (
 )
 from src.core.logger import logger_redis
 from src.core.config import settings
+from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
 
 pool: ConnectionPool | None = None
 client: Redis | None = None
@@ -47,6 +48,7 @@ def get_cache_client() -> Redis | None:
             decode_responses=True,
             socket_connect_timeout=5,
             socket_timeout=5,
+            maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
         )
     return state.client
 

@@ -254,6 +254,7 @@ async def admin_headers(client: AsyncClient, settings) -> dict[str, str]:
 async def client():
     import redis.asyncio as aioredis
     from src.core.utils.alembic import run_alembic_migration_sync
+    from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
     from src.core.utils import rate_limit
     from src.core.utils import cache
     from src.core.config import settings as app_settings
@@ -264,12 +265,18 @@ async def client():
     await run_seed_scripts()
 
     cache.pool = aioredis.ConnectionPool.from_url(
-        app_settings.REDIS_CACHE_URL, encoding="utf8", decode_responses=True
+        app_settings.REDIS_CACHE_URL,
+        encoding="utf8",
+        decode_responses=True,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     cache.client = aioredis.Redis.from_pool(cache.pool)  # type: ignore
 
     rate_limit.pool = aioredis.ConnectionPool.from_url(
-        app_settings.REDIS_RATE_LIMIT_URL, encoding="utf8", decode_responses=True
+        app_settings.REDIS_RATE_LIMIT_URL,
+        encoding="utf8",
+        decode_responses=True,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     rate_limit.client = aioredis.Redis.from_pool(rate_limit.pool)  # type: ignore
 

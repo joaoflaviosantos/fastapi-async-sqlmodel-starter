@@ -21,6 +21,7 @@ from src.core.utils.alembic import get_latest_migration_version
 from src.core.utils.log import log_system_info
 from src.apps._management.commands import seed
 from src.core.utils import cache, rate_limit
+from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
 from src.core.config import settings
 from src.core.logger import logger_api
 from src.core.config import (
@@ -122,6 +123,7 @@ async def create_redis_cache_pool() -> None:
         settings.REDIS_CACHE_URL,
         encoding="utf8",
         decode_responses=True,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     cache.client = redis.Redis.from_pool(cache.pool)  # type: ignore
 
@@ -140,6 +142,7 @@ async def create_redis_rate_limit_pool() -> None:
         settings.REDIS_RATE_LIMIT_URL,
         encoding="utf8",
         decode_responses=True,
+        maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
     )
     rate_limit.client = redis.Redis.from_pool(rate_limit.pool)  # type: ignore
 

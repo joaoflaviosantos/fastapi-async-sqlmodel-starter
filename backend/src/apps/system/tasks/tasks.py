@@ -13,6 +13,7 @@ from src._overrides.celery.async_task import async_task
 from src.core.db.session import local_session
 from src.core.logger import logger_worker
 from src.core.config import settings
+from src.core.utils.redis_options import MAINT_NOTIFICATIONS_DISABLED
 from src.worker import app
 
 
@@ -50,6 +51,7 @@ async def _check_application_health() -> dict:
             settings.REDIS_CACHE_URL,
             encoding="utf-8",
             decode_responses=True,
+            maint_notifications_config=MAINT_NOTIFICATIONS_DISABLED,
         )
         try:
             if await redis_client.ping():
